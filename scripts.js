@@ -6792,7 +6792,9 @@ function getDirectionalAnimationVars(type, direction) {
 const init = () => {
   setupLenis();
   marquees();
-  initScrollAnimations();
+  // Animations are set up once, below, after sliders and scroll locks have laid out.
+  // (Calling initScrollAnimations here as well ran every component twice, so text was
+  // split and hidden a second time and visibly flickered.)
   formStuff();
   finsweetStuff();
 
@@ -6823,7 +6825,17 @@ const init = () => {
   });
 }; // end init
 
-window.addEventListener("load", init);
+// Start as soon as the page structure is ready instead of waiting for every image.
+// Waiting for "load" left content on screen for a second or two before the animations
+// hid it and played it back in. Scroll positions are recalculated once images finish.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  // Deferred scripts run while readyState is already "interactive"; wait one tick so the
+  // rest of this file has finished defining everything init uses.
+  setTimeout(init, 0);
+}
+window.addEventListener('load', () => ScrollTrigger.refresh(true));
 
 function ahSliders() {
   if (!document.querySelector(".swiper.image-slider--featured")) return;
