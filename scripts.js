@@ -164,10 +164,23 @@ function createTextSplits(elements, options = {}) {
     ...restOptions // Merge remaining user options
   };
 
+  // Split the text element itself rather than a wrapper around it.
+  // When a wrapper such as .c-heading (holding an h2 or p) is split, SplitText wraps the
+  // whole block in a single line mask. That mask adds a full extra line of height and
+  // cancels the text trim until the split is reverted, so the layout jumps (about 25px
+  // per heading) when each animation finishes.
+  const textTags = 'h1, h2, h3, h4, h5, h6, p, blockquote, li';
+
   elements.forEach(element => {
-    const split = new SplitText(element, defaultOptions);
-    splits.push(split);
-    lines.push(...split.lines); // Spread operator flattens arrays
+    const children = Array.from(element.children || []);
+    const isWrapper = !element.matches(textTags) && children.length > 0 && children.every(child => child.matches(textTags));
+    const targets = isWrapper ? children : [element];
+
+    targets.forEach(target => {
+      const split = new SplitText(target, defaultOptions);
+      splits.push(split);
+      lines.push(...split.lines); // Spread operator flattens arrays
+    });
   });
 
   return { splits, lines, shouldSplit };
